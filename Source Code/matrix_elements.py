@@ -584,7 +584,9 @@ def SO_even_aBJ(K0,Sigma0,P0,J0,F0,M0,K1,Sigma1,P1,J1,F1,M1,S=1/2,I=1/2):
 #Note: Iz term here is really Iz (a <Lz> + (b+c)<sigma>), with Lz absorbed into definition of h1/2 or h3/2
 
 def Iz_even_aBJ(K0,Sigma0,P0,J0,F0,M0,K1,Sigma1,P1,J1,F1,M1,S=1/2,I=1/2):
-    if not kronecker(F0,F1)*kronecker(M0,M1):
+    # Bare molecule-frame I_z = n.I (parity-odd); diagonal in K and Sigma.
+    # For parity-even 2Pi h_{1/2} = a - (b_F + 2c/3)/2, use IzLz_even_aBJ (Lambda * I_z, B&C Eq. 9.50).
+    if not kronecker(K0,K1)*kronecker(Sigma0,Sigma1)*kronecker(F0,F1)*kronecker(M0,M1):
         return 0
     else:
         val=(-1)**(2*F0-2*M0+J1+I+F0+J0-P0)*wigner_6j(J1,I,F0,I,J0,1)*\
@@ -666,7 +668,9 @@ def ZeemanPerpZ_even_aBJ(K0,Sigma0,P0,J0,F0,M0,K1,Sigma1,P1,J1,F1,M1,S=1/2,I=1/2
             sum([wigner_3j(J0,1,J1,-P0,q,P1)*wigner_3j(S,1,S,-Sigma0,q,Sigma1) for q in [-1,1]])
 
 def ZeemanParityZ_even_aBJ(K0,Sigma0,P0,J0,F0,M0,K1,Sigma1,P1,J1,F1,M1,S=1/2,I=1/2):
-    if kronecker(K0,K1)*(not kronecker(M0,M1)):
+    # Parity-dependent g_l' Zeeman (B&C Eq. 7.232 / 9.70(vi) / 9.71, PDF pp. 383, 652-653).
+    # Leading (-1) comes from <Lambda=+-1|exp(+-2i phi)|Lambda=-+1> = -1 (B&C Eq. 9.67, PDF p. 651).
+    if kronecker(K0,K1) or not kronecker(M0,M1):
         return 0
     else:
         return (-1)*(-1)**(F0-M0)*wigner_3j(F0,1,F1,-M0,0,M1)*\
@@ -691,11 +695,15 @@ def LambdaDoubling_p2q_even_aBJ(K0,Sigma0,P0,J0,F0,M0,K1,Sigma1,P1,J1,F1,M1,S=1/
             wigner_3j(J0,1,J1,-P0,-q,P1)*wigner_3j(S,1,S,-Sigma0,q,Sigma1) for q in [-1,1]])
 
 def LambdaDoubling_q_even_aBJ(K0,Sigma0,P0,J0,F0,M0,K1,Sigma1,P1,J1,F1,M1,S=1/2,I=1/2):
+    # sum_{q=+-1} exp(-2iq phi) T^2_{2q}(J,J) in case (a) (B&C Eq. 9.65-9.67, PDF pp. 650-651).
+    # H_even_A multiplies by -q, so -q * this = +q * B&C Eq. (9.66) (giving +-(-1)^(J-1/2)(q/2)(J+1/2)sqrt((J+1/2)^2-1)
+    # on <2Pi_3/2;+-|H_LD|2Pi_1/2;+->, B&C p. 619 / PDF p. 651).
+    # Was identically zero: 3j had +2*q (violating -P0 + 2q + P1 = 4q != 0) and (-1)**(2*J0-2*P0) = +1.
     if not kronecker(F0,F1)*kronecker(M0,M1)*kronecker(J0,J1)*kronecker(Sigma0,Sigma1)*(not kronecker(K0,K1)):
         return 0
     else:
-        return (-1)**(2*J0-2*P0)*np.sqrt((2*J0-1)*2*J0*(2*J0+1)*(2*J0+2)*(2*J0+3)/(6*4))*\
-            sum([kronecker(K1,K0+2*q)*wigner_3j(J0,2,J1,-P0,2*q,P1) for q in [-1,1]])
+        return -(-1)**(J0-P0)*np.sqrt((2*J0-1)*2*J0*(2*J0+1)*(2*J0+2)*(2*J0+3)/(6*4))*\
+            sum([kronecker(K1,K0+2*q)*wigner_3j(J0,2,J1,-P0,-2*q,P1) for q in [-1,1]])
 
 def TDM_p_even_aBJ(p,q,K0,Sigma0,P0,J0,F0,M0,K1,Sigma1,P1,J1,F1,M1,S=1/2,I=1/2):
     if not kronecker(Sigma0,Sigma1):
@@ -1075,10 +1083,13 @@ def ZeemanPerpZ_odd_aBJ(K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/
             sum([wigner_3j(J0,1,J1,-P0,q,P1)*wigner_3j(S,1,S,-Sigma0,q,Sigma1) for q in [-1,1]])
 
 def ZeemanParityZ_odd_aBJ(K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
-    if kronecker(K0,K1):
+    # Parity-dependent g_l' Zeeman (B&C Eq. 7.232 / 9.70(vi) / 9.71, PDF pp. 383, 652-653).
+    # Leading (-1) comes from <Lambda=+-1|exp(+-2i phi)|Lambda=-+1> = -1 (B&C Eq. 9.67, PDF p. 651),
+    # matching ZeemanParityZ_even_aBJ under I = 0 spectator reduction.
+    if kronecker(K0,K1) or not kronecker(M0,M1):
         return 0
     else:
-        return (-1)**(F0-M0)*wigner_3j(F0,1,F1,-M0,0,M1)*\
+        return (-1)*(-1)**(F0-M0)*wigner_3j(F0,1,F1,-M0,0,M1)*\
             (-1)**(F1+F10+iH+1)*np.sqrt((2*F0+1)*(2*F1+1))*wigner_6j(F11,F1,iH,F0,F10,1)*\
             (-1)**(F11+J0+I+1)*np.sqrt((2*F10+1)*(2*F11+1))*wigner_6j(J1,F11,I,F10,J0,1)*\
             np.sqrt((2*J0+1)*(2*J1+1)*S*(S+1)*(2*S+1))*\

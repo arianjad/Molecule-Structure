@@ -152,7 +152,9 @@ def H_even_A(q_numbers,params,matrix_elements,symbolic=True,E=0,B=0,M_values='al
                     # so the builder uses -d. Stored d values are as published (B&C form; PGOPHER's d has the same sign, Mooij et al. 2025 Eq. 4).
                     H0[i][j]+= -params['d']*elements['T2_2(I,S)']
                 if params.get('h1/2') is not None:
-                    H0[i][j]+= params['h1/2']*elements['Iz']
+                    # B&C Eq. (9.50) (PDF p. 636): in 2Pi_1/2, {a*Lambda + (b_F + 2c/3)*Sigma}*I_z = h_{1/2}*Lambda*I_z (P-even).
+                    # Matches H_odd_A (which uses IzLz_M / IzLz_H); bare elements['Iz'] lacks Lambda and violated parity.
+                    H0[i][j]+= params['h1/2']*elements['IzLz']
                 if M_values!='none':
                     V_B[i][j]+= params['g_L']*params['mu_B']*elements['ZeemanLZ']+params['g_S']*params['mu_B']*elements['ZeemanSZ'] +\
                     params['g_lp']*params['mu_B']*elements['ZeemanParityZ']
