@@ -392,6 +392,8 @@ def q_numbers_odd_aBJ(N_range,K_mag=1,S=1/2,I_list=[5/2,1/2],M_values='all',P_va
                             P=K+Sigma
                             if abs(P) not in P_values:
                                 continue
+                            elif J < abs(P):
+                                continue
                             else:
                                 M=abs(F)%1
                                 values = [K,Sigma,P,J,F1,F,M]
@@ -408,6 +410,8 @@ def q_numbers_odd_aBJ(N_range,K_mag=1,S=1/2,I_list=[5/2,1/2],M_values='all',P_va
                                 for K in {True:[0], False:[-K_mag,K_mag]}[K_mag==0]:
                                     P=K+Sigma
                                     if abs(P) not in P_values:
+                                        continue
+                                    elif J < abs(P):
                                         continue
                                     else:
                                         values = [K,Sigma,P,J,F1,F,M]

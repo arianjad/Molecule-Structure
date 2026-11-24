@@ -544,7 +544,7 @@ def NSM_bBS(K0,N0,G0,F10,F0,M0,K1,N1,G1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
 ######### Vibronic aBJ ##############
 
 def Parity_v_aBJ(l0,L0,K0,Sigma0,Omega0,P0,J0,F0,M0,l1,L1,K1,Sigma1,Omega1,P1,J1,F1,M1,S=1/2,I=1/2):
-    if not kronecker(l0,-l1)*kronecker(L0,-L1)*kronecker(K0,-K1)*kronecker(F0,F1)*kronecker(M0,M1)*kronecker(J0,J1)*kronecker(Sigma0,-Sigma1)*kronecker(Omega0,Omega1)**kronecker(P0,-P1):
+    if not kronecker(l0,-l1)*kronecker(L0,-L1)*kronecker(K0,-K1)*kronecker(F0,F1)*kronecker(M0,M1)*kronecker(J0,J1)*kronecker(Sigma0,-Sigma1)*kronecker(Omega0,-Omega1)*kronecker(P0,-P1):
         return 0
     else:
         return (-1)**(J0-S+abs(K0))
@@ -879,13 +879,13 @@ def TransitionDipole_even_aBJ_noM_forbidden(scale, K0,Sigma0,P0,J0,F0,M0,K1,Sigm
 ########## 173YbOH Case aBJ ##############
 
 def Parity_odd_l_aBJ(K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
-    if not kronecker(K0,-K1)*kronecker(F0,F1)*kronecker(M0,M1)*kronecker(J0,J1)*kronecker(Sigma0,-Sigma1)*kronecker(P0,-P1)**kronecker(F10,F11):
+    if not kronecker(K0,-K1)*kronecker(F0,F1)*kronecker(M0,M1)*kronecker(J0,J1)*kronecker(Sigma0,-Sigma1)*kronecker(P0,-P1)*kronecker(F10,F11):
         return 0
     else:
         return (-1)**(J0-S+abs(K0))
 
 def Parity_odd_L_aBJ(K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
-    if not kronecker(K0,-K1)*kronecker(F0,F1)*kronecker(M0,M1)*kronecker(J0,J1)*kronecker(Sigma0,-Sigma1)*kronecker(P0,-P1)**kronecker(F10,F11):
+    if not kronecker(K0,-K1)*kronecker(F0,F1)*kronecker(M0,M1)*kronecker(J0,J1)*kronecker(Sigma0,-Sigma1)*kronecker(P0,-P1)*kronecker(F10,F11):
         return 0
     else:
         return (-1)**(J0-S)
@@ -897,10 +897,12 @@ def SO_odd_aBJ(K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,i
         return K0*Sigma0
 
 def Rot_odd_aBJ(K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
-    if not kronecker(K0,K1)*kronecker(F0,F1)*kronecker(F10,F11)*kronecker(M0,M1)*kronecker(J0,J1)*kronecker(Sigma0,Sigma1)*kronecker(P0,P1):
+    # B&C Eq. (9.38) (PDF p. 633): diagonal R^2 plus off-diagonal spin-uncoupling -2 T^1_q(J) T^1_q(S) (q=+-1).
+    # Matches Rot_even_aBJ: Sigma/P deltas apply only to the diagonal term, not the guard.
+    if not kronecker(K0,K1)*kronecker(F0,F1)*kronecker(F10,F11)*kronecker(M0,M1)*kronecker(J0,J1):
         return 0
     else:
-        return (J0*(J0+1)+S*(S+1)-P0**2 -Sigma0**2)-\
+        return kronecker(Sigma0,Sigma1)*kronecker(P0,P1)*(J0*(J0+1)+S*(S+1)-P0**2-Sigma0**2)-\
             2*(-1)**(J0-(P0)+S-Sigma0)*np.sqrt((2*J0+1)*J0*(J0+1)*(2*S+1)*S*(S+1))*\
             sum([wigner_3j(J0,1,J1,-P0,q,P1)*wigner_3j(S,1,S,-Sigma0,q,Sigma1) for q in [-1,1]])
 
