@@ -453,8 +453,8 @@ class Molecule_Library(object):
                 p_TDM = {
                     '174A000': partial(ham.build_p_TDM_aBJ,TDM_matrix_element=partial(me.TDM_p_even_aBJ,I=iH)),
                     '174X010': partial(ham.build_p_TDM_aBJ,TDM_matrix_element=partial(me.TDM_p_even_aBJ,I=iH)),
-                    '173A000': partial(ham.build_p_TDM_aBJ,TDM_matrix_element=partial(me.TDM_p_odd_aBJ,iH=iH,I=IM)),
-                    '171A000': partial(ham.build_p_TDM_aBJ,TDM_matrix_element=partial(me.TDM_p_odd_aBJ,iH=iH,I=IM))
+                    '173A000': partial(ham.build_p_TDM_aBJ,TDM_matrix_element=partial(me.TDM_p_odd_aBJ_q,iH=iH,I=IM)),
+                    '171A000': partial(ham.build_p_TDM_aBJ,TDM_matrix_element=partial(me.TDM_p_odd_aBJ_q,iH=iH,I=IM))
                 }
             if self.molecule_backend == 'CaOH':
                 p_TDM = {

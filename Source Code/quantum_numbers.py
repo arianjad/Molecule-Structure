@@ -516,7 +516,7 @@ def q_numbers_decoupled_mJ(N_range,K_mag=0, S=1/2, I_list=[0,1/2],M_values='all'
                                     continue
                                 else:
                                     for K in {True:[0], False:[-K_mag,K_mag]}[K_mag==0]:
-                                        values = [K,J,M_J,M_IM,M_iH,M_F]
+                                        values = [K,N,J,M_J,M_IM,M_iH,M_F]
                                         for q,val in zip(q_str,values):
                                             q_numbers[q].append(val+0)    #looks weird but adding 0 converts -0 to 0
     return q_numbers

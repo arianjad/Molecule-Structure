@@ -765,9 +765,9 @@ def TransitionDipole_aBJ_vibronic_noM(l0,L0,K0,Sigma0,Omega0,P0,J0,F0,M0,l1,L1,K
     elif not (kronecker(F0,F1) or kronecker(F0+1,F1) or kronecker(F0-1,F1)):
         return 0
     else:
-        delta_L = L1-L0
+        delta_L = L0-L1
         TDM_total = 1/np.sqrt((2*F1+1))*(-1)**(F1+J0+I+1)*np.sqrt((2*F0+1)*(2*F1+1))*wigner_6j(J1,F1,I,F0,J0,1)*\
-            np.sqrt((2*J0+1)*(2*J1+1))*sum([(-1)**(J0-P0)*wigner_3j(J0,1,J1,-P0,_q,P1)*kronecker(L1-L0,q) for _q in [-1,0,1]])
+            np.sqrt((2*J0+1)*(2*J1+1))*sum([(-1)**(J0-P0)*wigner_3j(J0,1,J1,-P0,_q,P1)*kronecker(delta_L,_q) for _q in [-1,0,1]])
         return TDM_total
 
 def TransitionDipole_even_aBJ_vibronic(l0,L0,K0,Sigma0,Omega0,P0,J0,F0,M0,l1,L1,K1,Sigma1,Omega1,P1,J1,F1,M1,S=1/2,I=1/2):
@@ -1111,16 +1111,20 @@ def StarkZ_odd_aBJ(K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5
             (-1)**(F11+J0+I+1)*np.sqrt((2*F10+1)*(2*F11+1))*wigner_6j(J1,F11,I,F10,J0,1)*\
             (-1)**(J0-P0)*wigner_3j(J0,1,J1,-P0,0,P1)*np.sqrt((2*J0+1)*(2*J1+1))
 
-def TDM_p_odd_aBJ(p,K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
+def TDM_p_odd_aBJ(p,K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,iH=1/2,q=(-1,0,1)):
     if not kronecker(Sigma0,Sigma1):
         return 0
     else:
         TDM_p = sum([
             (-1)**(F0-M0)*wigner_3j(F0,1,F1,-M0,p,M1)*(-1)**(F1+F10+iH+1)*np.sqrt((2*F0+1)*(2*F1+1))*\
                 wigner_6j(F11,F1,iH,F0,F10,1)*(-1)**(F11+J0+I+1)*np.sqrt((2*F10+1)*(2*F11+1))*\
-                wigner_6j(J1,F11,I,F10,J0,1)*(-1)**(J0-P0)*np.sqrt((2*J0+1)*(2*J1+1))*wigner_3j(J0,1,J1,-P0,q,P1)
-                for q in range(-1,2)]) # If L is changing, can only get q=+-1 transitions
+                wigner_6j(J1,F11,I,F10,J0,1)*(-1)**(J0-P0)*np.sqrt((2*J0+1)*(2*J1+1))*wigner_3j(J0,1,J1,-P0,_q,P1)
+                for _q in q]) # If L is changing, can only get q=+-1 transitions
         return TDM_p
+
+def TDM_p_odd_aBJ_q(p,q,K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
+    # build_p_TDM_aBJ adapter matching TDM_p_even_aBJ(p, q, ...) signature while keeping TDM_p_odd_aBJ positional-compatible.
+    return TDM_p_odd_aBJ(p,K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=S,I=I,iH=iH,q=q)
 
 def TransitionDipole_odd_aBJ(K0,Sigma0,P0,J0,F10,F0,M0,K1,Sigma1,P1,J1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
     if not kronecker(Sigma0,Sigma1):
