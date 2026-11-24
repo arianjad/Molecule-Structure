@@ -231,10 +231,12 @@ def ZeemanIZ_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
         wigner_6j(I,F1,J0,F0,I,1)*np.sqrt(I*(I+1)*(2*I+1))
 
 def ZeemanLZ_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
-    if not kronecker(K0,K1)*kronecker(M0,M1):
+    # Axial orbital/vibrational Zeeman K * D^(1)*_{0,0} (B&C Eq. 8.184, PDF p. 459; vanishes for K=0 Sigma states).
+    # Previously omitted the K0 factor, collapsing to parity-odd <n_Z> (= StarkZ_bBJ).
+    if not kronecker(K0,K1)*kronecker(M0,M1) or K0 == 0:
         return 0
     else:
-        return (-1)**(F0-M0)*wigner_3j(F0, 1, F1, -M0, 0, M1)*np.sqrt((2*F0+1)*(2*F1+1))*(-1)**(F1+J0+I+1)*\
+        return K0*(-1)**(F0-M0)*wigner_3j(F0, 1, F1, -M0, 0, M1)*np.sqrt((2*F0+1)*(2*F1+1))*(-1)**(F1+J0+I+1)*\
             wigner_6j(J1,F1,I,F0,J0,1)*(-1)**(J1+N0+S+1)*np.sqrt((2*J0+1)*(2*J1+1))*wigner_6j(N1,J1,S,J0,N0,1)*\
             (-1)**(N0-K0)*np.sqrt((2*N1+1)*(2*N0+1))*wigner_3j(N0,1,N1,-K0,0,K1)
 
@@ -251,10 +253,12 @@ def ZeemanX_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
 #def ZeemanMinus_bBJ():
 
 def T_reversal_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
+    # Transforms T_reversal_dcpl into coupled bBJ: CG symmetry (-1)^(N+S-J)*(-1)^(J+I-F) introduces (-1)^N0,
+    # required for [T, StarkZ] = 0 and [T, NzSz] = 0 across Delta N = +-1.
     if not kronecker(F0,F1)*kronecker(J0,J1)*kronecker(N0,N1)*kronecker(M0,-M1)*kronecker(K0,-K1):
         return 0
     else:
-        return (-1)**(F0-M0+K0)
+        return (-1)**(N0+F0-M0+K0)
 
 def T_reversal_dcpl(K0,N0,M_N0,M_S0,M_I0,M_F0,K1,N1,M_N1,M_S1,M_I1,M_F1,S=1/2,I=1/2):
     if not kronecker(N0,N1)*kronecker(M_F0,-M_F1)*kronecker(M_N0,-M_N1)*kronecker(M_S0,-M_S1)*kronecker(M_I0,-M_I1)*kronecker(K0,-K1):
@@ -292,14 +296,17 @@ def StarkX_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
             sum([(-1)**(p/2+1/2)*wigner_3j(F0,1,F1,-M0,p,M1) for p in [-1,1]])*\
             wigner_6j(J1,F1,I,F0,J0,1)*wigner_6j(N1,J1,S,J0,N0,1)*wigner_3j(N0,1,N1,-K0,0,K1)
 
-#Check sign on -np.sqrt
 def p_lD_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
-    if not kronecker(M0,M1)*kronecker(F0,F1)*kronecker(J0,J1)*kronecker(N0,N1)*(not kronecker(K0,K1)):
+    # Complete p-type l-doubling operator (1/2)(N_+ S_+ e^{-2i phi} + N_- S_- e^{+2i phi}), Delta N = 0, +-1
+    # (thesis Eq. 4.4; heff linear-elements.md sec. 4.4; matches p_lD_bBS and Arian 2026-10-20 ruling).
+    # Previously carried kronecker(N0,N1) (dropping Delta N = +-1) and N0 instead of N1 in the 6j/reduced N factor.
+    if not kronecker(M0,M1)*kronecker(F0,F1)*kronecker(J0,J1)*(not kronecker(K0,K1)):
         return 0
     else:
-        return sum([(-1)**(-2*M0+2*I+3*J0+N1+S)*-np.sqrt(10/6)*wigner_6j(N0,S,J0,S,N1,1)*np.sqrt(S*(S+1)*(2*S+1))*\
-            np.sqrt(3)*(-1)**(1+N0+N1)*wigner_6j(2,1,1,N1,N0,N0)*np.sqrt(N0*(N0+1)*(2*N0+1))*\
-            (-1)**(N0-K0)*wigner_3j(N0,2,N1,-K0,2*q,K1)*np.sqrt((2*N0+1)*(2*N1+1))*kronecker(K0,K1+2*q) for q in [-1,1]])
+        return -np.sqrt(5/3)*(-1)**(N1+S+J0)*wigner_6j(N1,S,J0,S,N0,1)*np.sqrt(S*(S+1)*(2*S+1))*\
+            np.sqrt(3)*(-1)**(1+N0+N1)*wigner_6j(2,1,1,N1,N0,N1)*np.sqrt(N1*(N1+1)*(2*N1+1))*\
+            (-1)**(N0-K0)*np.sqrt((2*N0+1)*(2*N1+1))*\
+            sum([wigner_3j(N0,2,N1,-K0,2*q,K1)*kronecker(K0,K1+2*q) for q in [-1,1]])
 
 
 def q_lD_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
