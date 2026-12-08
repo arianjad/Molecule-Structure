@@ -23,7 +23,7 @@ Define a molecule Hamiltonian → diagonalize → explore properties. Spectra, S
 
 ## Branches
 
-Default `main`. `fix-for-distrib` is the current working branch. `BaOH`, `YbOH`, `dev`, `molspin` are archival.
+`main` is the default and active working branch. `fix-for-distrib`, `BaOH`, `YbOH`, `dev`, and `molspin` are archival.
 
 ## Environment
 
