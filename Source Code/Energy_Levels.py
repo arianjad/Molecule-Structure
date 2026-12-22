@@ -1,3 +1,4 @@
+from scipy.optimize import linear_sum_assignment
 from molecule_library_class import Molecule_Library
 import numpy as np
 import sympy as sy
@@ -402,51 +403,43 @@ class MoleculeLevels(object):
         else:
             return
 
-    def g_eff_EB(self,Ez,Bz,step=1e-7):
+    def g_eff_EB(self,Ez,Bz,step=None):
         if Ez == self.E0 and Bz == self.B0:
             return self.g_eff_evecs(self.evals0,self.evecs0,Ez,Bz,step=step)
         else:
             return self.g_eff_evecs(*self.eigensystem(Ez,Bz),Ez,Bz,step=step)
 
-    def D_eff_EB(self,Ez,Bz,step=1e-7):
+    def D_eff_EB(self,Ez,Bz,step=None):
         if Ez == self.E0 and Bz == self.B0:
             return self.D_eff_evecs(self.evals0,self.evecs0,Ez,Bz,step=step)
         else:
             return self.D_eff_evecs(*self.eigensystem(Ez,Bz),Ez,Bz,step=step)
 
-    def g_eff_evecs(self,evals,evecs,Ez,Bz,step=1e-7):
-        evals0,evecs0 = evals,evecs
-        evals1,evecs1 = self.eigensystem(Ez,Bz+step,set_attr=False)
-        order = state_ordering(evecs0,evecs1,round=self.round)
-        # evecs1_ordered = evecs1[order,:]
-        evals1_ordered = evals1[order]
-        # sgn = np.sign(np.diag(evecs1_ordered@evecs0.T))
-        # evecs1_ordered = (evecs1_ordered.T*sgn).T
-        g_eff = []
-        for E0,E1 in zip(evals0,evals1_ordered):
-            g_eff.append((E1-E0)/(step*self.parameters['mu_B']))
-        g_eff = np.array(g_eff)
-        return g_eff
+    def field_slopes(self,evals,evecs,field):
+        # Exact dE/dB ('B', MHz/G) or dE/dE_z ('E', MHz/(V/cm)): <v|dH/dfield|v>, since H is linear in both fields.
+        # Replaces a finite difference of evals rounded to 1 Hz, which at step=1e-7 G gave only multiples of 7.145 in g.
+        trap = (self.I_trap,self.theta_trap) if self.trap else ()
+        big = 1e4   # large unit field: H0 (up to ~1e7 MHz spin-orbit) cancels without loss of precision
+        fields = (0,big) if field=='B' else (big,0)
+        V = (self.H_function(*fields,*trap)-self.H_function(0,0,*trap))/big
+        evals,evecs = np.asarray(evals),np.asarray(evecs)
+        slopes = np.einsum('ij,ij->i',evecs@V,evecs)
+        # Degenerate levels (e.g. +-M at B=0): eigh returns an arbitrary mixture, so diagonalize V inside each
+        # group and give every slope to the eigenvector it overlaps most.
+        idx = np.argsort(evals,kind='stable')
+        for group in np.split(idx,np.where(np.diff(evals[idx])>1.5*10.0**-self.round)[0]+1):
+            if len(group)>1:
+                w,u = npLA.eigh(evecs[group]@V@evecs[group].T)
+                row,col = linear_sum_assignment(-u**2)
+                slopes[group[row]] = w[col]
+        return slopes
 
-    def D_eff_evecs(self,evals,evecs,Ez,Bz,step=1e-7):
-        evals0,evecs0 = evals,evecs
-        evals1,evecs1 = self.eigensystem(Ez+step,Bz,set_attr=False)
-        order = state_ordering(evecs0,evecs1,round=self.round)
-        # evecs1_ordered = evecs1[order,:]
-        evals1_ordered = evals1[order]
-        # sgn = np.sign(np.diag(evecs1_ordered@evecs0.T))
-        # evecs1_ordered = (evecs1_ordered.T*sgn).T
-        D_eff = []
-        for E0,E1 in zip(evals0,evals1_ordered):
-            D_eff.append((E1-E0)/(step*self.parameters['muE']))
-        D_eff = np.array(D_eff)
-        return D_eff
+    # step is ignored in the g_eff and D_eff functions; it stays in the signatures so that old calls still run.
+    def g_eff_evecs(self,evals,evecs,Ez,Bz,step=None):
+        return self.field_slopes(evals,evecs,'B')/self.parameters['mu_B']
 
-#Is this redundant?
-    # def g_eff_EB(self,Ez,Bz,step=1e-7):
-    #     self.eigensystem(Ez,Bz)
-    #     g_eff = self.g_eff(step=step)
-    #     return g_eff
+    def D_eff_evecs(self,evals,evecs,Ez,Bz,step=None):
+        return self.field_slopes(evals,evecs,'E')/self.parameters['muE']
 
     def trap_matrix(self,theta_trap=None,output=True,rank=2):
         if theta_trap is None:
@@ -630,7 +623,7 @@ class MoleculeLevels(object):
         return
 
 
-    def g_eff_Map(self,E_or_B='E',step=1e-7):
+    def g_eff_Map(self,E_or_B='E',step=None):
         if E_or_B=='E':
             if self.evecs_E is None:
                 print('Run StarkMap first')
@@ -853,14 +846,14 @@ class MoleculeLevels(object):
     def display_parity(self,Ez,Bz,round = 2,**kwargs):
         return self.display_property(Ez,Bz,self.parity_EB(Ez,Bz,round=round),**kwargs)
 
-    def display_g_D_eff(self,Ez,Bz,Estep=1e-5,Bstep=1e-5,**kwargs):
+    def display_g_D_eff(self,Ez,Bz,Estep=None,Bstep=None,**kwargs):
         combined_property = np.array(list(zip(self.g_eff_EB(Ez,Bz,step=Bstep), self.D_eff_EB(Ez,Bz,step=Estep))))
         return self.display_property(Ez,Bz,combined_property,**kwargs)
 
-    def display_D_eff(self,Ez,Bz,step=1e-5,**kwargs):
+    def display_D_eff(self,Ez,Bz,step=None,**kwargs):
         return self.display_property(Ez,Bz,self.D_eff_EB(Ez,Bz,step=step),**kwargs)
 
-    def display_g_eff(self,Ez,Bz,step=1e-5,**kwargs):
+    def display_g_eff(self,Ez,Bz,step=None,**kwargs):
         return self.display_property(Ez,Bz,self.g_eff_EB(Ez,Bz,step=step),**kwargs)
 
     def display_property(self,Ez,Bz,properties,idx = None,width=0.75,figsize=(9,9),ylim=None,round=None,offset=0.03):
