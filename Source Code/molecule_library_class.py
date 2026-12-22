@@ -134,7 +134,8 @@ class Molecule_Library(object):
             'StarkZ': me.StarkZ_bBJ,            # Stark interaction with lab z electric field
             'StarkX': me.StarkX_bBJ,            # Stark interaction with lab x (transverse, p=+-1) electric field
             'ZeemanX': me.ZeemanX_bBJ,          # Zeeman interaction with lab x (transverse, p=+-1) magnetic field
-            'ZeemanLZ': me.ZeemanLZ_bBJ,         # Including coupling to internuclear axis
+            'ZeemanLZ': me.ZeemanLZ_bBJ,         # Vibrational/orbital K n_Z, coefficient g_ell
+            'ZeemanPerpZ': me.ZeemanPerpZ_bBJ,   # B&C g_l anisotropic spin-Zeeman correction
             'ZeemanIZ': me.ZeemanIZ_bBJ,        #Nuclear spin coupling
             }
             bBJ_even_X_matrix_elements.update(ext_fields)
@@ -182,6 +183,7 @@ class Molecule_Library(object):
             ext_fields = {
             # External Fields
             'ZeemanZ': me.ZeemanZ_bBS,         # Zeeman interaction with lab z magnetic field
+            'ZeemanPerpZ': me.ZeemanPerpZ_bBS,   # B&C g_l anisotropic spin-Zeeman correction
             'StarkZ': me.StarkZ_bBS            # Stark interaction with lab z electric field
             }
             bBS_odd_X_matrix_elements.update(ext_fields)

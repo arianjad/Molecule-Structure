@@ -200,72 +200,25 @@ Zhu et al. 2022, sec/eq ____ (sign convention of gamma).
 
 ---
 
-## C5 - g_l / anisotropic Zeeman (audit, partly executable) -- PASS (mechanism) + PENDING-REVIEWER
+## C5 - g_l / anisotropic Zeeman -- PASS
 
-**What the code implements.** The SiO+ (case-b, X2Sigma+) Zeeman block lives in
-`H_even_X`:
+`H_even_X` applies `g_l*mu_B*elements['ZeemanPerpZ']` when the params dict has `g_l`.
+`ZeemanPerpZ_bBJ` is B&C Eq. (9.70) term (iv) / Eq. (7.221),
+`B_Z sum_{q=+-1} D^(1)_{0q}(omega)* T^1_q(S)` = S_Z - n_Z (n.S), so g_par = g_S and
+g_perp = g_S + g_l. Checked against S_Z - n_Z (n.S) in `test_bc_audit_regressions.py` T11.
+Until 2026-12-21 `g_l` multiplied `ZeemanLZ_bBJ` (K n_Z), which is zero at K = 0; that
+operator now has its own key, `g_ell`.
 
-```
-hamiltonian_builders.py:53   V_B += g_S*mu_B*elements['ZeemanZ']
-hamiltonian_builders.py:54-55  if params.get('g_l') is not None:
-                                   V_B += g_l*mu_B*elements['ZeemanLZ']
-hamiltonian_builders.py:56-57  if params.get('g_N') is not None:
-                                   V_B += -g_N*mu_N*elements['ZeemanIZ']
-```
-
-`'ZeemanLZ'->ZeemanLZ_bBJ` (`molecule_library_class.py:134`,
-`matrix_elements.py:183-189`): an orbital/axis Zeeman matrix element carrying a
-`wigner_3j(N0,1,N1,-K0,0,K1)` factor -- "Including coupling to internuclear axis"
-(code comment, line 134). For X2Sigma+ (Lambda=0, K=0) this is the case-b axis
-Zeeman channel.
-
-(Note: there is a SECOND, distinct anisotropic-Zeeman operator in the code,
-`ZeemanPerpZ_even_aBJ` (`matrix_elements.py:551`, comment block 543-550, "B&C
-eq. 7.221, parameter g_l"), used by the case-a `H_even_A` 2Pi path. That aBJ g_l
-is NOT on the SiO+ case-b path; SiO+ uses `H_even_X` only.)
-
-**g_l is deliberately not set for SiO+.** Confirmed: `'g_l' not in
-get_molecule_params('SiO+','X','0','boson')` returns True. The builder's
-`params.get('g_l') is not None` guard (`hamiltonian_builders.py:54`) therefore
-returns None -> the g_l term is never added. (CORRECTED per B&C audit 2026-06-11:
-`H_even_X` never multiplies `ZeemanLZ` by the `params_general` `g_L=1` — with `g_l`
-unset, the `ZeemanLZ` operator never enters the SiO+ model at all. The earlier
-"part of the validated baseline" reading here was wrong.)
-
-**Check (executed):**
-
-```
-'g_l' in SiO+ params: False
-N=0,1 build finite spectrum (g_l term skipped): True
-```
-
-Build succeeds with a finite 16-level spectrum (Task-1 gates passing is the same
-evidence). **Mechanism: PASS** (the `params.get(...) is not None` default-skip path).
-
-**PENDING-REVIEWER (operator identity).** Whether `ZeemanLZ_bBJ`
-(`matrix_elements.py:183-189`) is B&C's anisotropic spin-Zeeman form (eq. 9.71
-class, or eq. 7.221 for the parallel/perp split) -- citation slot: B&C
-anisotropic Zeeman, eq. ____. This is an audit-only question; nothing is gated
-because g_l is omitted.
+**g_l is deliberately not set for SiO+**, so no SiO+ result depends on this term.
+Check (executed): `'g_l' in params` is False and the N=0,1 build gives a finite spectrum.
 
 ### Knight 1985 backfill -- (g_par - g_perp) slot
 
-The Karthein `Hmag` anisotropic term `-(g_par - g_perp)*mu_B*(S.n)(B.n)` is
-currently OMITTED for SiO+ (no g_l / no g_par-g_perp entry). This is consistent
-with Karthein's own H_eff usage, where the anisotropic g-tensor enters only at the
-~10^-4 level. Recorded as **pending (Decision D5, MIT library pull):** the Knight
-et al. 1985 (JACS 107, 2857) neon-matrix ESR g-tensor (g_par, g_perp) for 29Si16O+
-would supply `(g_par - g_perp)`. CORRECTED per B&C audit 2026-06-11: a future
-backfill must NOT land on the `ZeemanLZ_bBJ` / g_l channel — `ZeemanLZ_bBJ` is
-numerically identical to the direction cosine `<n_z>` (rank-1, molecule-frame q=0,
-acting on the ROTATIONAL space with S and I spectators; the skeleton of B&C's
-orbital Zeeman term (i) of Eq. (9.70), missing the Lambda weight that makes it
-vanish for Sigma states). Karthein's `(S.n)(B.n)` acts on S; the correct operator
-class is B&C Eq. (9.70) term (iv), the anisotropic spin-Zeeman
-`g_l mu_B B_Z sum_{q=+-1} D^(1)_{0q}(omega)* T^1_q(S)` (the case-a analogue is the
-codebase's `ZeemanPerpZ_even_aBJ`, "B&C eq. 7.221" — itself not audited). A case-b
-element would need to be written/transformed when D5 lands. **Status: PENDING
-(citation + decision D5).**
+The Karthein `Hmag` anisotropic term `-(g_par - g_perp)*mu_B*(S.n)(B.n)` is OMITTED for
+SiO+, consistent with Karthein's own H_eff usage, where it enters only at the ~10^-4 level.
+**Pending (Decision D5, MIT library pull):** the Knight et al. 1985 (JACS 107, 2857)
+neon-matrix ESR g-tensor for 29Si16O+ would supply it. A backfill sets
+`g_l = g_perp - g_par` with `g_S = g_par`; no new matrix element is needed.
 
 ---
 
@@ -277,7 +230,7 @@ element would need to be written/transformed when D5 lands. **Status: PENDING
 [PASS] C3 g_N magnitude (Larmor @15kG): |g_N|muN B pred=12.6985 MHz; within-branch splittings=[12.6985, 12.6985]
 [PASS] C3 g_N sign (m_I=+1/2 higher for g_N<0): highest level E=6.3492 MHz at dom M=+1.0, lowest at M=-1.0; pred +-6.3492 MHz [V_B += -g_N*mu_N*ZeemanIZ, hamiltonian_builders.py:57]
 [PASS] C4 gamma sign (J=3/2 above J=1/2, gamma>0): E(J=3/2)-center=+6.0000, E(J=1/2)-center=-12.0000 MHz; split=18.0000 MHz (pred (3/2)*gamma=18.0)
-[PASS] C5 g_l absence tolerated (params.get default): 'g_l' in params: False; build finite spectrum: True [guard: params.get('g_l') is not None, hamiltonian_builders.py:54]
+[PASS] C5 g_l absence tolerated (params.get default): 'g_l' in params: False; build finite spectrum: True [guard: params.get('g_l') is not None, H_even_X]
 
 OK: 6 passed, 0 failed
 EXIT=0
@@ -337,8 +290,8 @@ B&C copy: Zotero CKZKCGXY. Karthein copy: Zotero LYF85P8C (arXiv:2310.11192v1).
    direction cosine `<n_z>` exactly (numeric 3.3e-16): the skeleton of B&C
    Eq. (9.70) term (i) (orbital Zeeman) MISSING the Lambda weight — NOT the
    anisotropic spin term (iv) of Eq. (9.70)/(9.71), and not g_r (term iii).
-   Disabled for SiO+; backfill pointer corrected above (Knight (g_par-g_perp)
-   needs a term-(iv)-class case-b element, to be written when D5 lands).
+   Lambda weight added 2026-11-24. The term-(iv) case-b element is
+   `ZeemanPerpZ_bBJ`, wired to `g_l` since 2026-12-21 (C5 above).
 5. **Knight 1985 backfill — still OPEN (Decision D5,** MIT library pull): the
    `(g_par - g_perp)` g-tensor from Knight et al. JACS 107, 2857 (1985); currently
    omitted, consistent with Karthein at the ~10^-4 level.

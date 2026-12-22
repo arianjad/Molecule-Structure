@@ -11,7 +11,7 @@ Exit 0 iff every gate passes; exit 1 on any [FAIL].
 
 Registration route (deliverable #2, recorded here for the downstream consumers).
     H_even_X (hamiltonian_builders.py) has NO transverse-field hook -- neither E
-    nor B: it wires only the axial p=0 operators (ZeemanZ/StarkZ/ZeemanLZ/ZeemanIZ)
+    nor B: it wires only the axial p=0 operators (ZeemanZ/StarkZ/ZeemanPerpZ/ZeemanLZ/ZeemanIZ)
     into V_B/V_E and exposes H_function(E,B) over a scalar (z) E and B only.
     Retrofitting a transverse field-map into that shared builder would change the
     H_function signature and risk every aBJ/bBS path + the tutorial regression,

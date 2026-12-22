@@ -14,6 +14,9 @@ uncoupled product-basis Clebsch-Gordan oracle (no shared code with matrix_elemen
   T9  q_numbers_decoupled_mJ two-spin N alignment + TransitionDipole_aBJ_vibronic_noM +
       Calculate_TDMs odd-isotope dispatch
   T10 Negative control: injecting each historical defect fails its assertion loudly.
+  T11 ZeemanPerpZ_{bBJ,bBS} = S_Z - n_Z (n.S), and g_l wired in H_even_X and H_odd_X
+  T12 g_eff / D_eff as exact slopes <v|dH/dfield|v>, with degenerate levels
+  T13 RaOH X(010) l doubling
 
 Run:
     OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python "Source Code/test_bc_audit_regressions.py"
@@ -405,6 +408,80 @@ def test_T10_negative_controls():
     return "3/3 negative controls triggered loudly"
 
 
+# ---------------------------------------------------------------------------
+# T11: ZeemanPerpZ_{bBJ,bBS} and the X-state g_l wiring (B&C 7.221 / 9.70(iv))
+# ---------------------------------------------------------------------------
+def test_T11_ZeemanPerpZ_case_b():
+    # Oracle: S_Z - n_Z (n.S) as a matrix product of separate elements, compared where the N sum is complete.
+    worst = 0.0
+    for K in (0, 1):
+        for perp, ZS, nZ, nS, build, kw, spins in (
+            (me.ZeemanPerpZ_bBJ, me.ZeemanZ_bBJ, me.StarkZ_bBJ, me.Sz_bBJ, qn.q_numbers_even_bBJ, dict(S=0.5, I=0.5), [0, 0.5]),
+            (me.ZeemanPerpZ_bBS, me.ZeemanZ_bBS, me.StarkZ_bBS, me.EDM_bBS, qn.q_numbers_bBS, dict(S=0.5, I=0.5, iH=0.5), [0.5, 0.5]),
+        ):
+            q = build([K, K + 1, K + 2, K + 3], K_mag=K, S=0.5, I_list=spins, M_values="custom", M_range=[sum(spins) - 0.5])
+            P, Z, n, s = (eval_mat(fn, q, **kw) for fn in (perp, ZS, nZ, nS))
+            keep = np.asarray(q["N"]) < K + 3
+            d = float(np.max(np.abs((P - (Z - n @ s))[np.ix_(keep, keep)])))
+            assert np.max(np.abs(P)) > 0.1 and d < 1e-13, f"{perp.__name__} K={K}: max|d|={d:.2e}"
+            assert np.max(np.abs((P - Z)[np.ix_(keep, keep)])) > 0.1, "control: S_Z alone must not pass"
+            worst = max(worst, d)
+    # g_l must reach V_B in both X builders (it did nothing at K=0 in H_even_X and was never read in H_odd_X)
+    out = []
+    for stat, spins in (("boson", [0, 0.5]), ("fermion", [0.5, 0.5])):
+        p = mp.get_molecule_params("RaF", "X", "0", stat)
+        h = [el.MoleculeLevels.initialize_state("RaF", "X", 0, [0, 1], params=dict(p, g_l=g), fermion_or_boson=stat, I_nuclei=spins).H_function(0, 1.0) for g in (0.0, 1.0)]
+        out.append(float(np.max(np.abs(h[1] - h[0]))))
+    assert min(out) > 0.1, f"g_l has no effect: {out}"
+    return f"vs S_Z - n_Z(n.S) max|d|={worst:.1e}; g_l=1 moves H by {out[0]:.2f} (even), {out[1]:.2f} (odd) MHz/G"
+
+
+# ---------------------------------------------------------------------------
+# T12: g_eff / D_eff are exact slopes, not differences of rounded energies
+# ---------------------------------------------------------------------------
+def test_T12_field_slopes():
+    m = el.MoleculeLevels.initialize_state("RaF", "X", 0, [0, 1, 2], fermion_or_boson="boson")
+    muB, muE = m.parameters["mu_B"], m.parameters["muE"]
+    E = lambda e, b: np.linalg.eigvalsh(m.H_function(e, b))      # unrounded, sorted
+    ref_g = (E(5000, 1.01) - E(5000, 0.99)) / (0.02 * muB)
+    ref_D = (E(5001, 1.0) - E(4999, 1.0)) / (2 * muE)
+    g, D = m.g_eff_EB(5000, 1.0), m.D_eff_EB(5000, 1.0)
+    dg, dD = np.max(np.abs(g - ref_g)), np.max(np.abs(D - ref_D))
+    assert dg < 1e-4 and dD < 1e-4, f"max|dg|={dg:.1e}, max|dD|={dD:.1e}"
+    # B=0: +-M pairs are degenerate, so compare the slopes pair by pair (ascending)
+    ev, vec = m.eigensystem(5000, 0)
+    g0 = m.g_eff_EB(5000, 0)
+    ref0 = (E(5000, 1e-4) - E(5000, 0)) / (1e-4 * muB)
+    groups = np.split(np.arange(len(ev)), np.where(np.diff(ev) > 1e-4)[0] + 1)
+    d0 = max(np.max(np.abs(np.sort(g0[i]) - np.sort(ref0[i]))) for i in groups)
+    assert d0 < 1e-3, f"B=0 max|dg|={d0:.1e}"
+    # an arbitrary rotation inside the degenerate pairs must not change the set of slopes
+    rot = vec.copy()
+    for i in groups:
+        if len(i) == 2:
+            rot[i] = np.array([[0.6, 0.8], [-0.8, 0.6]]) @ vec[i]
+    d_rot = max(np.max(np.abs(np.sort(m.g_eff_evecs(ev, rot, 5000, 0)[i]) - np.sort(g0[i]))) for i in groups)
+    assert d_rot < 1e-4, f"rotation changes g by {d_rot:.1e}"
+    # control: the old rounded finite difference fails the same comparison
+    old = (np.round(E(5000, 1 + 1e-7), 6) - np.round(E(5000, 1), 6)) / (1e-7 * muB)
+    assert np.max(np.abs(old - ref_g)) > 1, "control: the old scheme must fail"
+    return f"max|dg|={dg:.1e}, max|dD|={dD:.1e}, B=0 {d0:.1e}, rotated {d_rot:.1e}; old scheme off by {np.max(np.abs(old - ref_g)):.1f}"
+
+
+# ---------------------------------------------------------------------------
+# T13: RaOH X(010) l doubling against Zakharova & Petrov, PRA 103 032819 (2021)
+# ---------------------------------------------------------------------------
+def test_T13_RaOH_l_doubling():
+    p = dict(mp.get_molecule_params("RaOH", "X", "010", "fermion"))
+    p.update({k: 0.0 for k in ("Gamma_SR", "Gamma_Prime", "bFYb", "cYb", "bFH", "cH")})
+    split = []
+    for N, ref in ((1, 14.467), (2, 43.400)):
+        m = el.MoleculeLevels.initialize_state("RaOH", "X", "010", [N], params=p, fermion_or_boson="fermion", I_nuclei=[0.5, 0.5])
+        split.append(float(np.ptp(np.linalg.eigvalsh(m.H_function(0, 0)))))
+        assert abs(split[-1] / ref - 1) < 0.002, f"N={N}: {split[-1]:.2f} MHz vs {ref} MHz"
+    return f"N=1 {split[0]:.2f}, N=2 {split[1]:.2f} MHz vs 14.467, 43.400"
+
+
 if __name__ == "__main__":
     for name, fn in [
         ("T1 Parity odd/v guard fixes", test_T1_parity_guards),
@@ -417,6 +494,9 @@ if __name__ == "__main__":
         ("T8 T_reversal_bBJ phase (-1)^(N+F-M+K)", test_T8_T_reversal_bBJ),
         ("T9 decoupled_mJ / vib_noM / odd Calculate_TDMs", test_T9_misc_clear_bugs),
         ("T10 Negative controls", test_T10_negative_controls),
+        ("T11 ZeemanPerpZ case (b) & X-state g_l (B&C 7.221)", test_T11_ZeemanPerpZ_case_b),
+        ("T12 g_eff / D_eff exact slopes", test_T12_field_slopes),
+        ("T13 RaOH X(010) l doubling", test_T13_RaOH_l_doubling),
     ]:
         check(name, fn)
     n_pass = sum(1 for _, ok, _ in _results if ok)

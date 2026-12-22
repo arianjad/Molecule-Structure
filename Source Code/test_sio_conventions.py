@@ -153,9 +153,9 @@ def check_C4():
 
 # ---------------------------------------------------------------------------
 # C5 - g_l absence mechanism (audit): SiO+ entry deliberately omits g_l; builder
-#   guards with params.get('g_l') is not None (hamiltonian_builders.py:54), so
-#   the anisotropic-Zeeman term is never added. The operator-identity question
-#   (is ZeemanLZ_bBJ B&C's anisotropic spin-Zeeman form?) is PENDING-REVIEWER.
+#   guards with params.get('g_l') is not None (H_even_X), so the anisotropic-Zeeman
+#   term is never added. Its operator, ZeemanPerpZ_bBJ, is checked in
+#   test_bc_audit_regressions.py T11.
 # ---------------------------------------------------------------------------
 def check_C5():
     p = get_molecule_params('SiO+', 'X', '0', 'boson')
@@ -168,7 +168,7 @@ def check_C5():
     finite = bool(np.all(np.isfinite(ev)))
     record("C5 g_l absence tolerated (params.get default)", absent and finite,
            f"'g_l' in params: {not absent}; build finite spectrum: {finite} "
-           f"[guard: params.get('g_l') is not None, hamiltonian_builders.py:54]")
+           f"[guard: params.get('g_l') is not None, H_even_X]")
 
 
 # ---------------------------------------------------------------------------

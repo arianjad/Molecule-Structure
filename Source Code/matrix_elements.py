@@ -240,6 +240,18 @@ def ZeemanLZ_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
             wigner_6j(J1,F1,I,F0,J0,1)*(-1)**(J1+N0+S+1)*np.sqrt((2*J0+1)*(2*J1+1))*wigner_6j(N1,J1,S,J0,N0,1)*\
             (-1)**(N0-K0)*np.sqrt((2*N1+1)*(2*N0+1))*wigner_3j(N0,1,N1,-K0,0,K1)
 
+def ZeemanPerpZ_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
+    # Anisotropic spin-Zeeman, coefficient g_l mu_B: sum_{q=+-1} D^(1)*_{0,q} T^1_q(S) = S_Z - n_Z (n.S)
+    # (B&C 7.221, 9.70(iv)), so g_par = g_S and g_perp = g_S + g_l. Same operator as ZeemanPerpZ_even_aBJ.
+    # Recoupled: S_Z - n_Z (n.S) = (2/3) S_Z + (sqrt10/3) [C^2 x S]^1_Z, Delta N = 0, +-2.
+    if not kronecker(K0,K1)*kronecker(M0,M1):
+        return 0
+    C2 = (-1)**(N0-K0)*np.sqrt((2*N0+1)*(2*N1+1))*wigner_3j(N0,2,N1,-K0,0,K1)
+    J_C2S = np.sqrt(3*(2*J0+1)*(2*J1+1)*S*(S+1)*(2*S+1))*wigner_9j(J0,J1,1,N0,N1,2,S,S,1)*C2
+    F_C2S = (-1)**(F1+J0+I+1)*np.sqrt((2*F0+1)*(2*F1+1))*wigner_6j(J1,F1,I,F0,J0,1)*J_C2S
+    return 2/3*ZeemanZ_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=S,I=I) + \
+        np.sqrt(10)/3*(-1)**(F0-M0)*wigner_3j(F0,1,F1,-M0,0,M1)*F_C2S
+
 def ZeemanX_bBJ(K0,N0,J0,F0,M0,K1,N1,J1,F1,M1,S=1/2,I=1/2):
     if not kronecker(K0,K1)*kronecker(abs(M0-M1),1)*kronecker(N0,N1):
         return 0
@@ -472,6 +484,18 @@ def ZeemanZ_bBS(K0,N0,G0,F10,F0,M0,K1,N1,G1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
     F_S = (-1)**(F1+F10+iH+1)*np.sqrt((2*F0+1)*(2*F1+1))*wigner_6j(F11,F1,iH,F0,F10,1)*F1_S
     return (-1)**(F0-M0)*wigner_3j(F0,1,F1,-M0,0,M0)*F_S
 
+
+def ZeemanPerpZ_bBS(K0,N0,G0,F10,F0,M0,K1,N1,G1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
+    # Anisotropic spin-Zeeman, coefficient g_l mu_B; operator and recoupling as in ZeemanPerpZ_bBJ.
+    # [C^2 x S]^1 inside F1 = (N G) by the 9j (B&C 5.139); G_S and F chain as in ZeemanZ_bBS.
+    if not kronecker(M0,M1)*kronecker(K0,K1):
+        return 0
+    C2 = (-1)**(N0-K0)*np.sqrt((2*N0+1)*(2*N1+1))*wigner_3j(N0,2,N1,-K0,0,K1)
+    G_S = (-1)**(G1+S+I+1)*np.sqrt((2*G0+1)*(2*G1+1)*S*(S+1)*(2*S+1))*wigner_6j(S,G1,I,G0,S,1)
+    F1_C2S = np.sqrt(3*(2*F10+1)*(2*F11+1))*wigner_9j(F10,F11,1,N0,N1,2,G0,G1,1)*C2*G_S
+    F_C2S = (-1)**(F1+F10+iH+1)*np.sqrt((2*F0+1)*(2*F1+1))*wigner_6j(F11,F1,iH,F0,F10,1)*F1_C2S
+    return 2/3*ZeemanZ_bBS(K0,N0,G0,F10,F0,M0,K1,N1,G1,F11,F1,M1,S=S,I=I,iH=iH) + \
+        np.sqrt(10)/3*(-1)**(F0-M0)*wigner_3j(F0,1,F1,-M0,0,M1)*F_C2S
 
 def lD_bBS(K0,N0,G0,F10,F0,M0,K1,N1,G1,F11,F1,M1,S=1/2,I=5/2,iH=1/2):
     if not kronecker(N0,N1)*kronecker(M0,M1)*kronecker(G0,G1)*kronecker(F10,F11)*kronecker(F0,F1)*(not kronecker(K0,K1)):

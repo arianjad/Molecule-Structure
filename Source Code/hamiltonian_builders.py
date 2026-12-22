@@ -52,7 +52,9 @@ def H_even_X(q_numbers,params,matrix_elements,symbolic=True,E=0,B=0,M_values='al
                 if M_values!='none':
                     V_B[i][j]+=params['g_S']*params['mu_B']*elements['ZeemanZ']
                     if params.get('g_l') is not None:
-                        V_B[i][j]+= params['g_l']*params['mu_B']*elements['ZeemanLZ']
+                        V_B[i][j]+= params['g_l']*params['mu_B']*elements['ZeemanPerpZ']
+                    if params.get('g_ell') is not None:   # vibrational K n_Z term, K != 0 only
+                        V_B[i][j]+= params['g_ell']*params['mu_B']*elements['ZeemanLZ']
                     if params.get('g_N') is not None:
                         V_B[i][j]+= -params['g_N']*params['mu_N']*elements['ZeemanIZ']
                     V_E[i][j]+=-params['muE']*elements['StarkZ']
@@ -223,6 +225,8 @@ def H_odd_X(q_numbers,params,matrix_elements,symbolic=True,E=0,B=0,M_values='all
                 params['bFH']*elements['IH.S'] + (-np.sqrt(10))*params['cH']/3*elements['T2_0(IH,S)']
             if M_values != 'none':
                 V_B[i][j]+=params['g_S']*params['mu_B']*elements['ZeemanZ']
+                if params.get('g_l') is not None:
+                    V_B[i][j]+= params['g_l']*params['mu_B']*elements['ZeemanPerpZ']
                 V_E[i][j]+= - params['muE']*elements['StarkZ']
             if params.get('q_lD') is not None:
                 H0[i][j] += params['q_lD']/2*elements['l-doubling'] - params['Gamma_SR']*elements['NzSz']+params['Gamma_Prime']*elements['NzSz']

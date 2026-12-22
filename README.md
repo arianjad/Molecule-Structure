@@ -101,6 +101,12 @@ For Π states in case (a), the Zeeman block in `hamiltonian_builders.py` reads f
 
 **Basis-truncation caveat for `g_l`.** The `g_l` operator has selection rules ΔΛ=0, ΔΣ=±1, so in a ²Π state it couples only Π_{1/2} ↔ Π_{3/2}. If you initialize a state with `P_values=[1/2]` (truncating to the lower spin-orbit component), the `ZeemanPerpZ` matrix is identically zero everywhere in the basis and `g_l` produces no shift. To see `g_l` effects in a ²Π state, include both spin-orbit components, e.g. `P_values=[1/2, 3/2]`.
 
+### Case (b) X-state Zeeman
+
+`g_l` is the same operator in case (b), `ZeemanPerpZ` = S_Z − n_Z (n·S), in both `H_even_X` and `H_odd_X`. It acts at K = 0; for a ²Σ state the Curl estimate is `g_l` ≈ −γ/(2B). `g_ell` (even isotopes only) is the separate vibrational term K n_Z for bending modes. Both are optional keys.
+
+`g_eff_*` and `D_eff_*` return exact slopes ⟨v|∂H/∂field|v⟩ in units of μ_B and `muE`. Their `step` argument is ignored.
+
 ### Spin statistics
 
 `fermion_or_boson` at `initialize_state` selects whether the total `F` is half-integer or integer. The flag controls which backend Hamiltonian builder runs (`H_even_*` vs `H_odd_*`) and which `q_numbers_*` builder produces the basis.
