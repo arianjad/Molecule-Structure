@@ -152,7 +152,7 @@ molecules['RaOH']['fermion']['X010'] = {
     'bFH': 4.08, # YbOH Value
     'cH': 3.41, # YbOH Value
     'e2Qq0': 0,
-    'q_lD': -15,
+    'q_lD': -7.23,       # MHz, theory for 226RaOH, used here for 225RaOH. N=1 splitting is 2|q| = 14.467 MHz in Zakharova & Petrov, PRA 103 032819 (2021). Was -15 (that splitting entered as q)
     'muE': 2.15*0.503412 # Debye in MHz/(V/cm)
     }
 
